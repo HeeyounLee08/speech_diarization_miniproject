@@ -1,0 +1,56 @@
+# Release-folder .gitignore: ship ONLY what is needed to re-run the pipeline —
+# code (scripts/, src/), configs, docs, vendored DiariZen (external/) and model
+# weights (pretrained/). Everything confidential stays out: audio, labels and
+# annotations (submitted separately), and every artifact derived from the
+# recordings (RTTMs, embeddings, reports, submission files). All excluded
+# outputs/reports are regenerable from audio + labels via scripts/ — see
+# MANIFEST.md.
+#
+# NOTE: pretrained/diarizen/.../pytorch_model.bin is 96 MB — under GitHub's
+# 100 MB hard limit but over the 50 MB warning. If you prefer a slim repo,
+# uncomment the next line and run scripts/download_models.py on the other
+# machine instead:
+# pretrained/
+
+# --- secrets ----------------------------------------------------------------
+.env
+
+# --- audio must never be committed (confidential; lives outside this tree) --
+*.wav
+*.flac
+*.mp3
+# DiariZen upstream's own public example/test assets are the only exception:
+!external/DiariZen/example/*.wav
+!external/DiariZen/pyannote-audio/**/*.wav
+
+# --- confidential: labels, annotations, ground truth ------------------------
+# (audio + ground-truth labels are submitted separately, not via git)
+data/*
+!data/custom
+data/custom/*
+!data/custom/README.md
+audacity_labels/
+
+# --- confidential: everything derived from the recordings -------------------
+# (predicted RTTMs, speaker embeddings, submission files, evaluation reports;
+#  all regenerable with scripts/ once audio + labels are in place)
+outputs/
+reports/
+baselines/community-1/diar_out/
+baselines/community-1/diar_out_15min/
+
+# --- python -----------------------------------------------------------------
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.ipynb_checkpoints/
+.pytest_cache/
+.venv/
+# baseline venv rebuilt by `make setup` in baselines/community-1/
+diar-env/
+
+# --- macOS ------------------------------------------------------------------
+.DS_Store

@@ -1,0 +1,68 @@
+# ---------------------------------------------------------------------------
+# paths.toml -- one place to change where things live.
+#
+# Every path is relative to the project root (the directory containing this
+# `configs/` folder) unless it starts with `/`.  The training/inference configs
+# spell their paths out in full so they stay valid standalone TOML that upstream
+# DiariZen scripts can read unmodified; this file is the human-facing index and
+# the source of truth when they need updating.
+# ---------------------------------------------------------------------------
+
+[project]
+root       = "."
+external   = "external/DiariZen"
+dscore     = "external/DiariZen/dscore"
+
+[env]
+conda_env               = "wavlm-eend"
+python                  = "/opt/homebrew/Caskroom/miniconda/base/envs/wavlm-eend/bin/python"
+pytorch_enable_mps_fallback = 1
+
+[pretrained]
+# Generic WavLM Base+ -- the initialisation for FUTURE EEND training.
+# Two layouts of the same weights; DiariZen consumes the second one.
+wavlm_hf                = "pretrained/wavlm/hf/wavlm-base-plus"
+wavlm_diarizen          = "pretrained/wavlm/diarizen_format/wavlm-base-plus-converted.bin"
+
+# Speaker embeddings for the global (cross-chunk) stage.
+# NOTE: pyannote.audio routes on the substring "pyannote" being in this path.
+wespeaker               = "pretrained/wespeaker/pyannote/wespeaker-voxceleb-resnet34-LM/pytorch_model.bin"
+
+# Somebody else's fully trained DiariZen system. INFERENCE VALIDATION ONLY.
+diarizen_pretrained_hub = "pretrained/diarizen/diarizen-wavlm-base-s80-md"
+
+[data]
+hf_cache      = "data/hf_cache"
+ami_parquet   = "data/hf_cache/diarizers-community__ami/ihm"
+ami_raw       = "data/ami/raw"
+ami_train     = "data/ami/train"
+ami_dev       = "data/ami/dev"
+ami_test      = "data/ami/test"
+
+[outputs]
+checkpoints          = "outputs/checkpoints"
+pretrained_smoke     = "outputs/pretrained_smoke_test"
+wavlm_eend_rttm      = "outputs/wavlm_eend_rttm"
+community1_rttm      = "outputs/community1_rttm"
+logs                 = "outputs/logs"
+metrics              = "outputs/metrics"
+reports              = "reports"
+
+[scoring]
+# The convention this project compares on.  DiariZen's published AMI numbers
+# use collar=0 with overlap included, and so does Community-1 here.
+collar           = 0.0
+overlap_included = true
+reference_rttm   = "data/ami/test/rttm"
+uem              = "data/ami/test/all.uem"
+
+[community1]
+# The pyannote/speaker-diarization-community-1 baseline, vendored into this
+# release under baselines/.  READ ONLY -- nothing in this repository writes
+# to it.  (In the original working setup this lived at
+# ~/Desktop/community-1; the comparison scripts take these paths as CLI
+# arguments, so this block is the human-facing index only.)
+project_root    = "baselines/community-1"
+diar_out        = "baselines/community-1/diar_out"        # full-recording runs
+diar_out_15min  = "baselines/community-1/diar_out_15min"  # 15-min runs
+community1_rttm = "outputs/community1_rttm"               # the copies the comparison reports were scored from

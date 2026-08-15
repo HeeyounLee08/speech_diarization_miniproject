@@ -1,0 +1,38 @@
+# ---------------------------------------------------------------------------
+# Conda environment for the WavLM + EEND diarization project.
+#
+#   CONDA_SUBDIR=osx-arm64 conda env create -f environment.yml
+#   conda activate wavlm-eend
+#
+# Conda supplies only Python; everything else comes from pip so the exact
+# macOS/arm64 wheels are used.  There are deliberately NO CUDA packages here --
+# no cudatoolkit, no nccl, no cuXXX torch wheel, no onnxruntime-gpu.
+#
+# The pip block installs the third-party stack.  The three local packages
+# (diarizen, the vendored pyannote-audio, dscore) are installed separately
+# because they live in the git checkout under external/:
+#
+#   pip install -e external/DiariZen
+#   pip install -e "external/DiariZen/pyannote-audio[dev,testing]" \
+#       -c constraints-macos.txt
+#   # dscore is a submodule of the checkout and is run as a script, not installed
+# ---------------------------------------------------------------------------
+name: wavlm-eend
+
+channels:
+  - conda-forge
+  - defaults
+
+dependencies:
+  - python=3.10
+  - pip
+  - pip:
+      # PyTorch first, from the default PyPI index (macOS arm64 wheels, MPS
+      # enabled). Upstream DiariZen pins 2.1.1 with a cu121 index-url; see
+      # reports/mps_modifications.md for why this project uses 2.5.1 instead.
+      - torch==2.5.1
+      - torchaudio==2.5.1
+      - torchvision==0.20.1
+      - -r requirements-macos.txt
+      - transformers==4.46.3
+      - intervaltree>=3.0.0

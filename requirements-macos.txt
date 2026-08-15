@@ -1,0 +1,42 @@
+# ---------------------------------------------------------------------------
+# requirements-macos.txt
+#
+# macOS / Apple Silicon (arm64) adaptation of
+#   external/DiariZen/requirements.txt  @ 844f5555b0a98acd0931511fc641a8c5b8ba92c7
+#
+# Deviations from upstream are marked [MAC].  See reports/mps_modifications.md
+# for the full rationale.  Torch itself is NOT pinned here -- it is installed
+# first, explicitly, from the default PyPI index (never a cuXXX wheel):
+#
+#   pip install torch==2.5.1 torchaudio==2.5.1 torchvision==0.20.1
+# ---------------------------------------------------------------------------
+
+# --- upstream DiariZen requirements ----------------------------------------
+einops
+flit
+h5py
+joblib
+jupyterlab
+tensorboard
+librosa
+matplotlib
+numpy==1.26.4
+onnxruntime            # [MAC] upstream: onnxruntime-gpu (CUDA-only, no arm64 wheel)
+openpyxl
+pandas
+# pesq                 # [MAC] dropped: C extension, no arm64 wheel; speech-enhancement
+# pystoi               # [MAC] dropped: AudioZen enhancement metric, unused by diarization
+pyyaml
+scipy
+soundfile
+tabulate
+toml
+torchinfo
+tqdm
+accelerate==1.6.0
+thop
+
+# --- explicitly requested for this project ---------------------------------
+huggingface_hub
+datasets
+scikit-learn

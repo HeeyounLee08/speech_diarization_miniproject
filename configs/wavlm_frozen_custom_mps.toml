@@ -1,0 +1,129 @@
+# ***************************************************************************
+# *  PLACEHOLDER CONFIG -- points at data/custom/, which is EMPTY until you  *
+# *  run scripts/prepare_custom_data.py against your own corpus.             *
+# *                                                                          *
+# *  Nothing here has been run. No training has happened.                    *
+# *                                                                          *
+# *  Quick start (see RUNBOOK.md):                                           *
+# *    python scripts/prepare_custom_data.py \                               *
+# *        --audio-dir /PATH/TO/YOUR/AUDIO \                                 *
+# *        --annotations /PATH/TO/YOUR/ANNOTATIONS --format rttm \           *
+# *        --out-dir data/custom                                             *
+# *    python scripts/validate_dataset.py --data-dir data/custom             *
+# *    python scripts/train_wavlm_eend.py --config <this file>   # validates  *
+# ***************************************************************************
+# ===========================================================================
+# SYSTEM B(frozen)  --  audio -> WavLM [FROZEN] -> Conformer/EEND [TRAINABLE]
+#
+#   ****  THIS CONFIG HAS NEVER BEEN RUN.  NO TRAINING HAS HAPPENED.  ****
+#
+# Derived from upstream external/DiariZen/recipes/diar_ssl/conf/
+# wavlm_frozen_conformer.toml @ 844f5555b0a98acd0931511fc641a8c5b8ba92c7.
+# Deviations from upstream are marked [MAC] (Apple Silicon / MPS) or
+# [PATH] (pointing at this project's data and checkpoints).  The model
+# architecture is byte-for-byte upstream: nothing has been shrunk.
+#
+# Single optimizer: WavLM contributes no gradients, so only the Conformer
+# backend and the small projection/classifier heads are updated.  The trainer
+# both calls freeze_by_name('wavlm_model') and forces wavlm_model.eval() every
+# epoch, so WavLM dropout is off and its BatchNorm/LayerNorm stats are frozen.
+#
+# To actually run this (DO NOT run it as part of the current task):
+#   see scripts/train_wavlm_eend.py --help
+# ===========================================================================
+
+[meta]
+save_dir = "outputs/checkpoints"
+seed = 3407
+
+[finetune]
+finetune = false
+
+[trainer]
+path = "trainer_single_opt.Trainer"
+[trainer.args]
+max_epochs = 100
+gradient_percentile = 90
+gradient_history_size = 1000
+save_max_score = false
+save_ckpt_interval = 1
+max_patience = 10
+max_num_checkpoints = 100
+# [MAC] batch_size is 1 (see [train_dataset.dataloader]); accumulate to recover
+# an effective batch. Upstream used 32 x 2 GPUs; 32 here reproduces that
+# effective batch on one M1 at 1/32 the memory, at the cost of wall time.
+gradient_accumulation_steps = 32
+validation_interval = 1
+freeze_wavlm = true
+lr_decay = false
+use_one_cycle_lr = false
+
+[optimizer]
+path = "torch.optim.AdamW"
+[optimizer.args]
+lr = 1e-3
+
+[model]
+path = "diarizen.models.eend.model_wavlm_conformer.Model"
+[model.args]
+# [PATH] upstream: "/YOUR_PATH/WavLM-Base+.pt"
+# Generic WavLM Base+ converted from microsoft/wavlm-base-plus into DiariZen's
+# checkpoint layout by scripts/download_models.py.  NOT wavlm-base-plus-sd,
+# which is already diarization-adapted and would contaminate the comparison.
+wavlm_src = "pretrained/wavlm/diarizen_format/wavlm-base-plus-converted.bin"
+wavlm_layer_num = 13          # CNN output projection + 12 transformer layers
+wavlm_feat_dim = 768          # WavLM Base+ hidden size
+attention_in = 256            # Conformer model dim
+ffn_hidden = 1024             # Conformer feed-forward dim
+num_head = 4                  # Conformer attention heads
+num_layer = 4                 # Conformer blocks
+kernel_size = 31              # Conformer depthwise conv kernel
+dropout = 0.1
+chunk_size = 8                # seconds of audio per training chunk
+use_posi = false
+output_activate_function = false
+selected_channel = 0
+max_speakers_per_chunk = 4    # local speaker slots per 8 s chunk
+max_speakers_per_frame = 2    # powerset: at most 2 simultaneous speakers
+
+[train_dataset]
+path = "dataset.DiarizationDataset"
+[train_dataset.args]
+# [PATH] YOUR corpus, prepared by scripts/prepare_custom_data.py
+scp_file = "data/custom/train/wav.scp"
+rttm_file = "data/custom/train/rttm"
+uem_file = "data/custom/train/all.uem"
+chunk_size = 8                # must match model.args.chunk_size
+chunk_shift = 6               # 2 s overlap between consecutive training chunks
+sample_rate = 16000
+
+[train_dataset.dataloader]
+# [MAC] upstream: batch_size=32, num_workers=1, pin_memory=true
+# batch_size 1  -- conservative MPS starting point; 16 GB unified memory is
+#                  shared with the OS, and an 8 s chunk through WavLM Base+ has
+#                  not yet been memory-profiled under autograd on this machine.
+# num_workers 0 -- worker processes on macOS use spawn; with MPS tensors in the
+#                  parent that is a known source of hangs. Decoding an 8 s crop
+#                  with soundfile is cheap enough to do inline.
+# pin_memory false -- pinned host memory is a CUDA concept; MPS ignores it and
+#                  torch warns.
+batch_size = 1
+num_workers = 0
+drop_last = true
+pin_memory = false
+
+[validate_dataset]
+path = "dataset.DiarizationDataset"
+[validate_dataset.args]
+scp_file = "data/custom/dev/wav.scp"
+rttm_file = "data/custom/dev/rttm"
+uem_file = "data/custom/dev/all.uem"
+chunk_size = 8
+chunk_shift = 8               # no overlap for validation
+sample_rate = 16000
+
+[validate_dataset.dataloader]
+batch_size = 1                # [MAC] upstream: 8
+num_workers = 0               # [MAC] upstream: 1
+drop_last = true
+pin_memory = false            # [MAC] upstream: true
