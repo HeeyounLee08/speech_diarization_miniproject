@@ -112,7 +112,9 @@ python scripts/score_chunks.py \
 ```
 
 (Swap `--hypothesis-dir` for `outputs/wavlm_eend_rttm/...` to score this
-project's system the same way.)
+project's system the same way. The `reports/*_collar025` variants add
+`--collar 0.5` — pyannote's collar is the *total* excluded width per boundary,
+so 0.5 reproduces the literature's ±0.25 s per-side collar.)
 
 - **Setup:** `cd baselines/community-1 && make setup` (creates the `diar-env`
   venv from the pinned `requirements.txt`; the 1 GB venv itself is not shipped).

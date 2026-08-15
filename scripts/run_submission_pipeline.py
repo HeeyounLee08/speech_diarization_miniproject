@@ -25,9 +25,12 @@ segmentation step; see RUNBOOK.md section D for the speed knobs, which are
 passed through here). With ``--skip-existing``, finished RTTM/embeddings are
 reused, so an interrupted run resumes where it stopped.
 
-The audio is confidential: it is read in place and the only copy ever written
-is the 16 kHz conversion, which goes next to the original (or --convert-dir),
-never into the repo.
+The audio is confidential: the original is read in place and never modified.
+The only copy ever written is the 16 kHz conversion, which goes next to the
+original (or wherever --convert-dir says, inside the project or out) -- keeping
+it out of the tree is a matter of where you point that flag, not a restriction
+the script enforces.  `.gitignore` excludes every audio suffix regardless, so a
+conversion landing inside the project is still never committed.
 """
 
 from __future__ import annotations
@@ -59,12 +62,12 @@ def main() -> int:
         description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
     )
     ap.add_argument("--wav", required=True, type=Path,
-                    help="the recording (read in place, never copied into the repo)")
+                    help="the recording (read in place, never modified)")
     ap.add_argument("--out-dir", type=Path, default=None,
                     help="default: outputs/submission_pipeline/<recording_id>")
     ap.add_argument("--convert-dir", type=Path, default=None,
                     help="where a 16 kHz mono copy goes if conversion is needed "
-                         "(default: <wav's folder>/converted_16k; must be outside the repo)")
+                         "(default: <wav's folder>/converted_16k)")
     ap.add_argument("--skip-existing", action="store_true",
                     help="reuse an existing RTTM / embeddings npz instead of recomputing")
 
@@ -116,11 +119,6 @@ def main() -> int:
     print(f"  {duration_s:.1f} s, {sr} Hz, {channels} channel(s)")
     if sr != EXPECTED_SR or channels != 1:
         convert_dir = (args.convert_dir or wav.parent / "converted_16k").expanduser().resolve()
-        if convert_dir.is_relative_to(PROJECT_ROOT):
-            raise SystemExit(
-                f"--convert-dir {convert_dir} is inside the repo; the audio is "
-                f"confidential and must not be copied into the project tree"
-            )
         wav = convert_audio(wav, convert_dir)
         print(f"  converted to 16 kHz mono: {wav}")
     else:
